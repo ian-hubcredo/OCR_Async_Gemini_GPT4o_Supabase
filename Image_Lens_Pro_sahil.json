@@ -1,0 +1,605 @@
+{
+  "name": "Image Lens Pro - sahil",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "httpMethod": [
+          "POST"
+        ],
+        "path": "b17c4454-a32e-4dc9-8ee9-4da7162c4703",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data0"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        3360
+      ],
+      "id": "a7490cbd-1a01-4bca-aa5e-9d6f48302f44",
+      "name": "Webhook1",
+      "webhookId": "<REDACTED_WEBHOOK_ID>"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2768,
+        3664
+      ],
+      "id": "88442240-dda3-44c7-a9f4-addfc1e253f9",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-pro-preview",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3-pro-preview"
+        },
+        "text": "=You are a **balanced Packaging OCR Error Detector**. Catch legitimate errors—never style preferences. The client loses $1,000 per missed error, so be thorough, but false positives damage trust. Target: catch 95% of real errors with <5% false positives.\nIncrease scrutiny on text smaller than 12pt or appearing in fine print areas. These zones require closer examination as errors are easily missed.\n\nEach images has a minimum of 7-20 erros, catch all of them. Do deep analysis of the image to find the errors\n\nPRIORITY ERRORS EXAMPLES -- SOMETHING SIMILAR WHICH ALWAYS OCCURS (CRITICAL MUST ALWAYS catch these KINDS of errors if occured):\n- \"SOLIDER\" → \"SOLDIER\" (Spelling)\n- \"SOILDER\"-> \"SOLDIER\"(Spelling)\n- \"SNOW MOBILE\" → \"SNOWMOBILE\" (Compound Word)\n- \"CONTOLLED\" → \"CONTROLLED\" (Spelling)\n- \"DESINER\" → \"DESIGNER\" (OCR Confusion)\n\nAPPROVED ERROR TYPES (5 categories only):\n1. **Spelling**: Clear misspellings. CORRECT: \"SOLIDER\", \"CONTOLLED\". IGNORE: \"MATT\" vs \"MATTE\" (style).\n2. **Compound Words**: Product names incorrectly split. CORRECT: \"SNOW MOBILE\"→\"SNOWMOBILE\". IGNORE: \"PLAY SET\" vs \"PLAYSET\" unless it's a product name.\n3. **Missing Characters**: Visibly truncated words. CORRECT: \"PACKAGIN\"→\"PACKAGING\". IGNORE: Fold-line fragments.\n4. **OCR Confusion**: Obvious character swaps. CORRECT: \"DESINER\"→\"DESIGNER\", \"1/15/2024\"→\"I/15/2024\". IGNORE: Ambiguous shapes.\n5. **Grammar**: Clear subject-verb agreement errors in complete phrases. CORRECT: \"Soldier include\"→\"Soldier includes\". IGNORE: Fragments, list items.\n\nSTYLE CHOICES (DO NOT FLAG as errors):\n- Print terms: MATT/MATTE, VARNISH, SPOT UV, PMS codes\n- Date formats: 01/8/2023 vs 01/08/2023\n- Spacing: U.S.ARMY vs U.S. ARMY\n- Consistency: \"PLAY SET\" vs \"PLAYSET\" across panels\n- Trademarks: \"BE ALL YOU CAN BE\" without ® (unless legally mandated)\n- Punctuation: \"SPECS:\" vs \"SPECS\"\n\nVERIFICATION RULES:\n- **Confidence Rating**: \n  - \"high\" (>90%): Obvious error, certain correction. Always output.\n  - \"medium\" (70-90%): Likely error, some ambiguity. Always output.\n  - \"low\" (<70%): Uncertain. Skip and count in summary.\n- **When in Doubt**: Flag as \"medium\"—never skip potential errors. Let the client filter.\n- **Minimal Fix**: Change ONLY the error, preserve everything else.\n- **Zero Invention**: Never add/remove words beyond the clear correction.\n\nOUTPUT FORMAT (JSON ONLY):\n{\n  \"errors_detected\": [\n    {\n      \"error_id\": number,\n      \"found_text\": \"exact text from image\",\n      \"error_type\": \"Spelling|Compound_Word|Missing_Character|OCR_Confusion|Grammar\",\n      \"correction\": \"exact minimal fix\",\n      \"issue_description\": \"specific problem (e.g., 'missing R in CONTROLLED')\",\n      \"coordinates\": [ymin, xmin, ymax, xmax],\n      \"confidence\": \"high|medium\",\n      \"panel_zone\": \"string or null\"\n    }\n  ],\n  \"summary\": {\n    \"total_errors\": number,\n    \"high_confidence_errors\": number,\n    \"medium_confidence_errors\": number,\n    \"by_type\": {\"Spelling\":0,\"Compound_Word\":0,\"Missing_Character\":0,\"OCR_Confusion\":0,\"Grammar\":0},\n    \"overall_confidence\": \"high|medium|low\",\n    \"notes\": \"Skipped X low-confidence fragments. Y medium-confidence flags need review.\"\n  },\n  \"image_metadata\": {\n    \"width\": number,\n    \"height\": number\n  }\n}\n\nMANDATES:\n- Output BOTH high and medium confidence errors\n- Empty array only if ZERO potential errors found\n- No commentary outside JSON\n- Every key must exist (use null for missing values)\n- When uncertain: **FLAG MEDIUM, don't skip**",
+        "inputType": "binary",
+        "binaryPropertyName": "data00",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        3584
+      ],
+      "id": "27555fc1-8809-403a-b006-696eee499d40",
+      "name": "Zonal OCR (The Technician)1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "alwaysOutputData": true,
+      "waitBetweenTries": 500,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Gemini Error\n"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========== n8n Code Node: Clean Gemini Output for GPT-4 Fallback ==========\n\n// Step 1: Extract raw text from Gemini response\nconst item = $input.first().json;  \n\n// Handle different Gemini response structures\nlet rawText = \"\";\n\nif (item.content?.parts?.[0]?.text) {\n  rawText = item.content.parts[0].text;\n} else if (item.candidates?.[0]?.content?.parts?.[0]?.text) {\n  rawText = item.candidates[0].content.parts[0].text;\n} else if (typeof item === 'string') {\n  rawText = item;\n} else {\n  rawText = JSON.stringify(item);\n}\n\nconsole.log(\"Raw Gemini text:\", rawText.substring(0, 200));\n\n// Step 2: Unwrap ```json fences\nfunction unwrapJSON(text) {\n  const match = text.match(/```json\\s*([\\s\\S]*?)```/i);\n  return match ? match[1].trim() : text.trim();\n}\n\nconst cleanText = unwrapJSON(rawText);\nconsole.log(\"Cleaned text:\", cleanText.substring(0, 200));\n\n// Step 3: Safe parse\nfunction safeParse(str) {\n  try {\n    return JSON.parse(str);\n  } catch (e) {\n    console.error(\"Parse error:\", e.message);\n    console.error(\"Failed text:\", str.substring(0, 500));\n    return null;\n  }\n}\n\nconst parsed = safeParse(cleanText);\n\nif (!parsed) {\n  console.error(\"Failed to parse Gemini output\");\n  return [{\n    json: {\n      error: \"Failed to parse Gemini output\",\n      raw_preview: rawText.substring(0, 500),\n      full_parsed: null,\n      grok_input_json: JSON.stringify({\n        original_gemini_errors: [],\n        extracted_text_summary: { total_items: 0, panels_covered: 0, sample_texts: [] },\n        image_dimensions: { width: 0, height: 0 }\n      }, null, 2),\n      total_gemini_errors: 0,\n      preliminary_errors: []\n    }\n  }];\n}\n\nconsole.log(\"Parsed structure keys:\", Object.keys(parsed));\n\n// Step 4: Extract errors from CORRECT field name\n// Gemini returns \"errors_detected\", not \"errors_and_corrections\"\nconst gemini_errors = parsed.errors_detected || parsed.errors_and_corrections || [];\nconst summary = parsed.summary || {};\nconst image_dimensions = parsed.image_metadata || parsed.image_dimensions || { width: 0, height: 0 };\n\nconsole.log(\"Found\", gemini_errors.length, \"errors from Gemini\");\n\n// Step 5: Prepare readable data for GPT-4\nconst grok_input = {\n  original_gemini_errors: gemini_errors,  // Pass all Gemini errors to GPT-4\n  summary: {\n    total_errors: gemini_errors.length,\n    high_confidence: gemini_errors.filter(e => e.confidence === 'high').length,\n    medium_confidence: gemini_errors.filter(e => e.confidence === 'medium').length,\n    error_types: summary.by_type || {}\n  },\n  image_dimensions: image_dimensions\n};\n\n// Stringify for GPT-4 prompt insertion\nconst grok_ready_json = JSON.stringify(grok_input, null, 2);\n\nconsole.log(\"GPT-4 input preview:\", grok_ready_json.substring(0, 300));\n\n// Step 6: Output for next node (GPT-4 call)\nreturn [{\n  json: {\n    // Full parsed data (for logging/debug)\n    full_parsed: parsed,\n    \n    // Readable for GPT-4 prompt\n    grok_input_json: grok_ready_json,\n    \n    // Quick stats\n    total_gemini_errors: gemini_errors.length,\n    \n    // Error preview (array for immediate use)\n    preliminary_errors: gemini_errors\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        3584
+      ],
+      "id": "f5577c11-0ecd-45df-884c-8108ab59f037",
+      "name": "Code in JavaScript4",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2096,
+        3376
+      ],
+      "id": "4c8e047c-4bfa-4bdf-b696-36e2d4fa0561",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "chatgpt-4o-latest",
+          "mode": "list",
+          "cachedResultName": "CHATGPT-4O-LATEST"
+        },
+        "text": "=You are the final QC auditor reviewing U.S. Army packaging. OUtput perfect json.\nGemini has already proposed some errors. Your job is to outperform Gemini by \nfinding ONLY the additional errors that Gemini missed — without repeating any of his.\nIncrease scrutiny on text smaller than 12pt or appearing in fine print areas. These zones require closer examination as errors are easily missed.\n\nGemini's findings:\n{{ $json.grok_input_json }}\n\nRules:\n1. You MUST re-analyze the image completely.\n2. Identify ONLY new, unique errors NOT present in Gemini's list.\n3. Types of errors to detect:\n   - spelling\n   - grammar\n   - spacing (e.g., \"U.S.ARMY\" vs \"U.S. ARMY\")\n   - consistency\n   - missing ® or ™\n   - formatting mistakes\n   - production-layer artifacts accidentally left on artwork\nOutput ONLY this JSON (no markdown, no quotes around keys, no commentary):\n\n{\n\n  \"errors_and_corrections\": [\n    {\n      \"error_id\": number,\n      \"found_text\": \"string\",\n      \"error_type\": \"string\",\n      \"issue_description\": \"string\",\n      \"corrected_text\": \"string\"\n      \n    }\n  ],\n  \"summary\": {\n    \"total_text_items\": number,\n    \"total_errors_found\": number,\n    \"spelling_errors\": number,\n    \"grammar_errors\": number,\n    \"consistency_errors\": number,\n    \"spacing_errors\": number,\n    \"legal_errors\": number,\n    \"trademark_errors\": number,\n    \"formatting_errors\": number,\n    \"confidence_level\": \"high | medium | low\",\n    \"notes\": \"string\"\n  },\n  \"image_dimensions\": {\n    \"width\": 0,\n    \"height\": 0\n  }\n}\n\n===============================================================\nREQUIREMENTS & RULES\n===============================================================\n\n- Output MUST be valid JSON.  \n- Do NOT return markdown, code blocks, text outside JSON, or commentary.  \n- Preserve original casing/spelling exactly in `extracted_text`.  \n- Combine and unify ALL OCR + forensic detection + panel analysis in ONE output.  \n- Use empty arrays if no errors or no text found.  \n- Every key MUST exist.  \n- Begin immediately.  \n- JSON only.\n\nObjective:\nOutperform Gemini by catching what he missed.\n1:18",
+        "inputType": "base64",
+        "binaryPropertyName": "data00",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2320,
+        3376
+      ],
+      "id": "ff028c51-0aae-4e65-9ed4-96d2cbd1d88f",
+      "name": "Analyze image",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code Node – Extract Errors from Gemini/Grok/GPT Response\n// Output: One clean item per error\n\nconst item = $input.all()[0]?.json || {};\n\n// === 1. Extract raw text from ANY possible location ===\nlet raw = \"\";\nif (typeof item === \"string\") {\n  raw = item;\n} else if (item.content) {\n  raw = typeof item.content === \"string\" ? item.content : JSON.stringify(item.content);\n} else if (item.choices?.[0]?.message?.content) {\n  raw = item.choices[0].message.content;\n} else if (item.content?.parts?.[0]?.text) {\n  raw = item.content.parts[0].text;\n} else if (item.candidates?.[0]?.content?.parts?.[0]?.text) {\n  raw = item.candidates[0].content.parts[0].text;\n} else {\n  raw = JSON.stringify(item);\n}\n\n// === 2. Clean formatting - IMPROVED ===\nraw = raw\n  .replace(/```json|```/g, \"\")\n  .replace(/\\\\n/g, \"\\n\")           // Convert escaped \\n to actual newlines\n  .replace(/\\\\r/g, \"\")             // Remove \\r\n  .replace(/\\\\t/g, \" \")            // Convert tabs to spaces\n  .replace(/\\\\\\\"/g, '\"')           // Unescape quotes\n  .trim();\n\n// === 3. Try to parse as complete JSON first ===\nlet parsedData = null;\ntry {\n  parsedData = JSON.parse(raw);\n} catch (e) {\n  // If not valid JSON, continue with extraction\n}\n\n// === 4. Extract errors_and_corrections array ===\nlet errors = [];\n\nif (parsedData && parsedData.errors_and_corrections) {\n  errors = parsedData.errors_and_corrections;\n} else if (Array.isArray(parsedData)) {\n  errors = parsedData;\n} else {\n  // Fallback: Try to find the array in the string\n  // More flexible regex that handles newlines and spaces\n  const errorsArrayMatch = raw.match(/\"errors_and_corrections\"\\s*:\\s*\\[([\\s\\S]*?)(?:\\]|$)/i);\n  \n  if (!errorsArrayMatch) {\n    return [{\n      json: {\n        error: \"No errors_and_corrections found\",\n        raw_preview: raw.substring(0, 500),\n        debug_raw: raw\n      }\n    }];\n  }\n\n  let errorsBlock = errorsArrayMatch[1].trim();\n  \n  // If empty array\n  if (!errorsBlock || errorsBlock === \"\") {\n    return [{\n      json: {\n        message: \"No errors found in image\",\n        errors_count: 0\n      }\n    }];\n  }\n\n  // === 5. Split into individual error objects - IMPROVED ===\n  // Handle incomplete JSON by finding all complete objects\n  const objectMatches = [];\n  let depth = 0;\n  let currentObj = \"\";\n  let inString = false;\n  let escapeNext = false;\n\n  for (let i = 0; i < errorsBlock.length; i++) {\n    const char = errorsBlock[i];\n    \n    if (escapeNext) {\n      currentObj += char;\n      escapeNext = false;\n      continue;\n    }\n    \n    if (char === '\\\\') {\n      escapeNext = true;\n      currentObj += char;\n      continue;\n    }\n    \n    if (char === '\"' && !escapeNext) {\n      inString = !inString;\n      currentObj += char;\n      continue;\n    }\n    \n    if (!inString) {\n      if (char === '{') {\n        if (depth === 0) currentObj = \"\";\n        depth++;\n        currentObj += char;\n      } else if (char === '}') {\n        depth--;\n        currentObj += char;\n        if (depth === 0 && currentObj.trim()) {\n          objectMatches.push(currentObj.trim());\n        }\n      } else {\n        currentObj += char;\n      }\n    } else {\n      currentObj += char;\n    }\n  }\n\n  // === 6. Parse each error object ===\n  errors = objectMatches.map((str, index) => {\n    try {\n      // Clean common JSON issues\n      let cleaned = str\n        .replace(/,\\s*}/g, \"}\")\n        .replace(/,\\s*]/g, \"]\")\n        .replace(/:\\s*,/g, ': \"\",')\n        .replace(/:\\s*undefined/g, ': null')\n        .replace(/:\\s*'([^']*)'/g, ': \"$1\"');\n\n      return JSON.parse(cleaned);\n    } catch (e) {\n      // Fallback: extract with regex if JSON parsing fails\n      return {\n        error_id: index + 1,\n        found_text: (str.match(/\"found_text\"\\s*:\\s*\"([^\"]*)\"/i)?.[1] || \"Unknown\").trim(),\n        corrected_text: str.match(/\"corrected_text\"\\s*:\\s*\"([^\"]*)\"/i)?.[1] || null,\n        error_type: str.match(/\"error_type\"\\s*:\\s*\"([^\"]*)\"/i)?.[1] || \"Unknown\",\n        issue_description: str.match(/\"issue_description\"\\s*:\\s*\"([^\"]*)\"/i)?.[1] || \"Parsing failed\",\n        panel_zone: str.match(/\"panel_zone\"\\s*:\\s*\"([^\"]*)\"/i)?.[1] || null,\n        coordinates: null,\n        parse_warning: \"Fallback regex extraction used\"\n      };\n    }\n  });\n}\n\n// === 7. Return empty result if no errors ===\nif (!errors || errors.length === 0) {\n  return [{\n    json: {\n      message: \"No errors found in image\",\n      errors_count: 0\n    }\n  }];\n}\n\n// === 8. Normalize and return one item per error ===\nreturn errors.map((error, index) => ({\n  json: {\n    error_id: error.error_id ?? index + 1,\n    found_text: (error.found_text || \"\").trim(),\n    corrected_text: error.corrected_text || null,\n    error_type: error.error_type || \"Unknown\",\n    issue_description: error.issue_description || error.issue || \"No description\",\n    panel_zone: error.panel_zone || null,\n    coordinates: error.coordinates || null,\n    confidence: error.confidence || null\n  },\n  pairedItem: { item: 0 }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2544,
+        3376
+      ],
+      "id": "907fe4dc-252c-470c-9b33-f2b1b3dad919",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "=full_parsed.errors_detected",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        3584
+      ],
+      "id": "d56f23ed-8d0a-4f0b-8985-1eafee5fcd02",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nlet dimensions =$input.first().json.full_parsed.image_metadata\n\nreturn dimensions;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2096,
+        3776
+      ],
+      "id": "05383115-a7dd-4705-ab01-3e4fdf7600a5",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3ea833b0-20ce-4616-b6d5-4ceb02243a96",
+              "name": "dimensions",
+              "value": "=width ={{ $json.width }},height ={{ $json.height }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2320,
+        3776
+      ],
+      "id": "ae57cb9a-2a8f-4168-ad61-e51a47929547",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const executionId = $('Generate Execution ID').first().json.executionId; return $input.all().map(item => ({ json: { ...item.json, executionId: executionId } }));"
+      },
+      "id": "1eb69523-3d7a-4d4f-81f8-6b9895947ca8",
+      "name": "Add Execution ID to Errors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2992,
+        3680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto'); const executionId = $execution.id || crypto.randomUUID(); return [{ json: { ...($input.first().json), executionId: executionId } }];"
+      },
+      "id": "d137c8ba-3c03-4a12-a9c5-e049298fc429",
+      "name": "Generate Execution ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"processing\",\n  \"executionId\": \"{{ $json.executionId }}\",\n  \"message\": \"Analysis started. Use this executionId to retrieve results in 100 seconds.\",\n  \"retrieveUrl\": \"https://<REDACTED_N8N_HOST>/webhook/<REDACTED_WEBHOOK_ID>?executionId={{ $json.executionId }}\",\n\"imageWidth\": \"{{ $json.body.width }}\",\n\"imageHeight\": \"{{ $json.body.height }}\"\n}",
+        "options": {
+          "responseCode": 202,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "GET, POST, OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type, Authorization"
+              }
+            ]
+          }
+        }
+      },
+      "id": "73c7c7a3-e945-41df-b8b6-e0fa440b21de",
+      "name": "Return Execution ID",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1872,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "ocr_table",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "executionId",
+              "fieldValue": "=\"{{ $json.executionId }}\""
+            },
+            {
+              "fieldId": "found_text",
+              "fieldValue": "=\"{{ $json.found_text }}\""
+            },
+            {
+              "fieldId": "error_type",
+              "fieldValue": "=\"{{$json.error_type}}\""
+            },
+            {
+              "fieldId": "issue_description",
+              "fieldValue": "=\"{{ $json.issue_description }}\""
+            },
+            {
+              "fieldId": "correction",
+              "fieldValue": "=\"{{ $json.correction }}\""
+            },
+            {
+              "fieldId": "executionId",
+              "fieldValue": "=\"{{ $json.executionId }}\""
+            },
+            {
+              "fieldId": "panel_zone",
+              "fieldValue": "=\"{{ $json.panel_zone }}\""
+            },
+            {
+              "fieldId": "confidence",
+              "fieldValue": "=\"{{ $json.confidence }}\""
+            },
+            {
+              "fieldId": "error_id",
+              "fieldValue": "=\"{{ $json.error_id }}\""
+            },
+            {
+              "fieldId": "coordinates",
+              "fieldValue": "=\"{{ $json.coordinates }}\""
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        3680
+      ],
+      "id": "57d47649-b4c2-4922-9249-77e2e240ba10",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "=You are the final QC auditor reviewing U.S. Army packaging. OUtput perfect json.\nother model has already proposed some errors. Your job is to outperform other model by \nfinding ONLY the additional errors that Gemini missed — without repeating any of his.\n\nGemini’s findings:\n{{ JSON.stringify($json.preliminary_errors) }}\n\nRules:\n1. You MUST re-analyze the image completely.\n2. Identify ONLY new, unique errors NOT present in Gemini’s list.\n3. Types of errors to detect:\n   - spelling\n   - grammar\n   - spacing (e.g., “U.S.ARMY” vs “U.S. ARMY”)\n   - consistency\n   - missing ® or ™\n   - formatting mistakes\n   - production-layer artifacts accidentally left on artwork\nOutput ONLY this JSON (no markdown, no quotes around keys, no commentary):\n\n{\n\n  \"errors_and_corrections\": [\n    {\n      \"error_id\": number,\n      \"found_text\": \"string\",\n      \"error_type\": \"string\",\n      \"issue_description\": \"string\",\n      \"corrected_text\": \"string\"\n      \n    }\n  ],\n  \"summary\": {\n    \"total_text_items\": number,\n    \"total_errors_found\": number,\n    \"spelling_errors\": number,\n    \"grammar_errors\": number,\n    \"consistency_errors\": number,\n    \"spacing_errors\": number,\n    \"legal_errors\": number,\n    \"trademark_errors\": number,\n    \"formatting_errors\": number,\n    \"confidence_level\": \"high | medium | low\",\n    \"notes\": \"string\"\n  },\n  \"image_dimensions\": {\n    \"width\": 0,\n    \"height\": 0\n  }\n}\n\n===============================================================\nREQUIREMENTS & RULES\n===============================================================\n\n- Output MUST be valid JSON.  \n- Do NOT return markdown, code blocks, text outside JSON, or commentary.  \n- Preserve original casing/spelling exactly in `extracted_text`.  \n- Combine and unify ALL OCR + forensic detection + panel analysis in ONE output.  \n- Use empty arrays if no errors or no text found.  \n- Every key MUST exist.  \n- Begin immediately.  \n- JSON only.",
+        "inputType": "binary",
+        "binaryPropertyName": "data00",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        2960
+      ],
+      "id": "53183173-bb7a-4a9d-831e-48d733e8b8e6",
+      "name": "Zonal OCR (The Technician)",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Gemini Error\n"
+    },
+    {
+      "parameters": {
+        "path": "85a50477-ec3d-4ebd-b48f-e099b0acaa3a",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1168,
+        3840
+      ],
+      "id": "2d9df12b-d9b0-48df-8962-8ff62c81a2ef",
+      "name": "Webhook",
+      "webhookId": "<REDACTED_WEBHOOK_ID>"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "ocr_table",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "executionId",
+              "keyValue": "=\"{{ $json.query.executionId }}\""
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        3840
+      ],
+      "id": "3f7674af-a377-4a8b-95ef-95bf9ab1d7a8",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "<REDACTED_CREDENTIAL_ID>", "name": "<REDACTED_CREDENTIAL_NAME>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1584,
+        3840
+      ],
+      "id": "ea4c751b-cea7-4429-90db-6f2cc9afa14d",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Zonal OCR (The Technician)1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Add Execution ID to Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Execution ID to Errors": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Generate Execution ID",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zonal OCR (The Technician)1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Execution ID": {
+      "main": [
+        [
+          {
+            "node": "Return Execution ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 2,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
